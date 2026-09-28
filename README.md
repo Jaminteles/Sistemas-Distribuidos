@@ -117,19 +117,19 @@ javac -encoding UTF-8 -d bin src/Protocolo.java src/Servidor.java src/Replica.ja
 Máquina da réplica:
 
 ```bash
-java -cp bin Replica 5001
+java -cp bin Replica 24001
 ```
 
 Máquina do servidor (informe o endereço da réplica):
 
 ```bash
-java -cp bin Servidor 5000 192.168.0.20 5001
+java -cp bin Servidor 24000 192.168.0.20 24001
 ```
 
 Cliente (pode ser qualquer uma das máquinas):
 
 ```bash
-java -cp bin Cliente 192.168.0.10 5000
+java -cp bin Cliente 192.168.0.10 24000
 ```
 
 **Execução em uma única máquina** (para testes), em três terminais:
@@ -146,7 +146,7 @@ java -cp bin Servidor
 java -cp bin Cliente
 ```
 
-> Lembre-se de liberar as portas 5000 e 5001 no firewall do Windows ao apresentar no laboratório.
+> Lembre-se de liberar as portas 24000 e 24001 no firewall do Windows ao apresentar no laboratório.
 
 ### 8. Roteiro sugerido para a apresentação / vídeo
 

@@ -22,8 +22,8 @@ public final class Protocolo {
     /* ------------------------------------------------------------------ */
     /* Portas padrao                                                       */
     /* ------------------------------------------------------------------ */
-    public static final int PORTA_SERVIDOR = 5000;
-    public static final int PORTA_REPLICA = 5001;
+    public static final int PORTA_SERVIDOR = 24000;
+    public static final int PORTA_REPLICA = 24001;
 
     /* ------------------------------------------------------------------ */
     /* Comandos Cliente -> Servidor / Cliente -> Replica                   */
