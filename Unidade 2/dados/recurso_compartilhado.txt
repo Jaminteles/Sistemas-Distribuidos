@@ -1,0 +1,10 @@
+# Recurso compartilhado - cada linha foi escrita por quem tinha o token
+[20:14:05.859] P1: linha 1/3 (volta 2, acesso #1)
+[20:14:06.636] P1: linha 2/3 (volta 2, acesso #1)
+[20:14:07.411] P1: linha 3/3 (volta 2, acesso #1)
+[20:14:08.187] P2: linha 1/3 (volta 2, acesso #1)
+[20:14:09.165] P2: linha 2/3 (volta 2, acesso #1)
+[20:14:10.142] P2: linha 3/3 (volta 2, acesso #1)
+[20:14:12.726] P1: linha 1/3 (volta 3, acesso #2)
+[20:14:13.440] P1: linha 2/3 (volta 3, acesso #2)
+[20:14:14.155] P1: linha 3/3 (volta 3, acesso #2)
