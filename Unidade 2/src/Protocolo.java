@@ -16,16 +16,17 @@ import java.util.List;
  *     TOKEN <geracao> <volta>    entrega o token ao sucessor
  *     ACK                        sucessor confirma que recebeu o token
  *
- *   P0 -> demais processos (quando P0 inicia ou reinicia)
- *     SONDA                      "ja existe token no anel?"
+ *   P0 (monitor) -> demais processos
+ *     SONDA                      P0 iniciando: "ja existe token no anel?"
  *     GERACAO <g>                resposta: maior geracao de token que ja vi (0 = nenhum)
+ *     NOVA_GERACAO <g>           antes de regenerar o token: "a geracao valida agora e g"
+ *     ACK                        confirmacao do aviso
  *
  *   Processo -> Recurso (dentro da regiao critica)
  *     ENTRAR <id>                processo comeca a usar o recurso
- *     ESCREVER <id> <texto>      processo escreve no arquivo compartilhado
- *     SAIR <id>                  processo libera o recurso
- *   Recurso -> Processo
- *     OK
+ *     LER                        le o contador compartilhado  -> VALOR <v>
+ *     GRAVAR <v>                 grava o novo valor do contador -> OK
+ *     SAIR <id>                  processo libera o recurso     -> OK
  */
 public final class Protocolo {
 
@@ -44,13 +45,18 @@ public final class Protocolo {
     /* ------------------------------------------------------------------ */
     public static final String TOKEN = "TOKEN";
     public static final String ACK = "ACK";
-    public static final String ENTRAR = "ENTRAR";
-    public static final String ESCREVER = "ESCREVER";
-    public static final String SAIR = "SAIR";
-    public static final String OK = "OK";
     /** P0 ao (re)iniciar pergunta aos outros: "ja existe token no anel?" */
     public static final String SONDA = "SONDA";
     public static final String GERACAO = "GERACAO";
+    /** P0, antes de soltar um token regenerado, avisa a todos a nova geracao. */
+    public static final String NOVA_GERACAO = "NOVA_GERACAO";
+
+    public static final String ENTRAR = "ENTRAR";
+    public static final String LER = "LER";
+    public static final String VALOR = "VALOR";
+    public static final String GRAVAR = "GRAVAR";
+    public static final String SAIR = "SAIR";
+    public static final String OK = "OK";
 
     /* ------------------------------------------------------------------ */
     /* Tempos (ms)                                                         */
@@ -60,8 +66,15 @@ public final class Protocolo {
     /** Atraso proposital entre receber e repassar o token (para dar para ver no terminal). */
     public static final int PASSO_TOKEN = 800;
     /** Tempo minimo e maximo de uso da regiao critica. */
-    public static final int SC_MIN = 1500;
-    public static final int SC_MAX = 3000;
+    public static final int SC_MIN = 1000;
+    public static final int SC_MAX = 2000;
+    /**
+     * Quanto tempo Recurso e Processo esperam uma mensagem um do outro durante
+     * o uso da regiao critica. Se a rede cair (ex.: cabo desconectado) no meio
+     * da SC, a conexao nao fica pendurada para sempre: passado esse tempo, o
+     * Recurso considera que o processo caiu dentro da SC e o libera.
+     */
+    public static final int TIMEOUT_SC = SC_MAX + 5000;
 
     /* ------------------------------------------------------------------ */
     /* Utilitarios                                                         */
@@ -81,7 +94,7 @@ public final class Protocolo {
     public static List<InetSocketAddress> anel(String lista) {
         List<InetSocketAddress> anel = new ArrayList<>();
         for (String parte : lista.split(",")) {
-            if (!parte.isBlank()) {
+            if (!parte.trim().isEmpty()) {
                 anel.add(endereco(parte));
             }
         }
@@ -104,8 +117,25 @@ public final class Protocolo {
         return new SimpleDateFormat("HH:mm:ss.SSS").format(new Date());
     }
 
+    /** Log com horario; mensagens de Pi ganham um recuo proporcional a i (facilita ver quem fala). */
     public static synchronized void log(String origem, String mensagem) {
-        System.out.println("[" + agora() + "][" + origem + "] " + mensagem);
+        System.out.println("[" + agora() + "] " + recuo(origem) + "[" + origem + "] " + mensagem);
+    }
+
+    private static String recuo(String origem) {
+        if (origem.length() > 1 && origem.charAt(0) == 'P') {
+            try {
+                int id = Integer.parseInt(origem.substring(1));
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < id * 2; i++) {
+                    sb.append(' ');
+                }
+                return sb.toString();
+            } catch (NumberFormatException ignored) {
+                // nao e um processo
+            }
+        }
+        return "";
     }
 
     public static void dormir(long ms) {
