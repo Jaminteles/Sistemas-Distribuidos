@@ -106,12 +106,44 @@ public class Processo {
             monitor.start();
             tratador.submit(() -> {
                 Protocolo.dormir(3000); // tempo para os outros processos subirem
-                maiorGeracao = 1;
+                // Se P0 caiu e voltou, o token antigo pode estar girando ainda.
+                // Criar outro geraria DOIS tokens -> violacao da exclusao mutua.
+                int existente = sondarAnel();
                 ultimoTokenVisto = System.currentTimeMillis();
+                if (existente > 0) {
+                    if (existente > maiorGeracao) {
+                        maiorGeracao = existente;
+                    }
+                    Protocolo.log(origem, "Ja existe token no anel (geracao " + existente
+                            + "): NAO vou criar outro. Se ele tiver se perdido, o monitor regenera.");
+                    return;
+                }
+                maiorGeracao = 1;
                 Protocolo.log(origem, "*** Criei o TOKEN (geracao 1) ***");
                 possuirToken(1, 1);
             });
         }
+    }
+
+    /** Pergunta a todos os outros a maior geracao de token que ja viram (0 = nunca viram token). */
+    private int sondarAnel() {
+        int maior = 0;
+        for (int d = 1; d < anel.size(); d++) {
+            InetSocketAddress a = anel.get(sucessor(d));
+            try (Socket s = new Socket()) {
+                s.connect(new InetSocketAddress(a.getHostString(), a.getPort()), Protocolo.TIMEOUT_ACK);
+                s.setSoTimeout(Protocolo.TIMEOUT_ACK);
+                DataOutputStream out = new DataOutputStream(s.getOutputStream());
+                DataInputStream in = new DataInputStream(s.getInputStream());
+                out.writeUTF(Protocolo.SONDA);
+                out.flush();
+                String[] r = in.readUTF().split(" ");
+                maior = Math.max(maior, Integer.parseInt(r[1]));
+            } catch (IOException | RuntimeException e) {
+                // processo fora do ar: nao conta
+            }
+        }
+        return maior;
     }
 
     private static String texto(InetSocketAddress a) {
@@ -145,6 +177,10 @@ public class Processo {
              DataOutputStream out = new DataOutputStream(sock.getOutputStream())) {
             sock.setSoTimeout(Protocolo.TIMEOUT_ACK);
             String[] msg = in.readUTF().split(" ");
+            if (Protocolo.SONDA.equals(msg[0])) {
+                out.writeUTF(Protocolo.GERACAO + " " + maiorGeracao);
+                return;
+            }
             if (!Protocolo.TOKEN.equals(msg[0])) {
                 out.writeUTF("ERRO mensagem desconhecida");
                 return;

@@ -169,3 +169,20 @@ Precisamos da confirmação de entrega do token (ACK) e de não perder/duplicar 
 Centralizado: 3 msgs, mas o coordenador é ponto único de falha. Distribuído (Ricart-Agrawala):
 2(n−1) msgs e qualquer queda trava o algoritmo. Token Ring: sem coordenador, sem inanição, mas
 gasta mensagens com o token girando à toa e tem o problema da perda do token.
+
+**"E se o processo cair e voltar? O token é o mesmo?"**
+Sim. Se P2 cai, P1 pula ele; quando P2 volta, P1 tenta primeiro o sucessor imediato, recebe ACK e
+P2 volta para o anel com o **mesmo token** (mesma geração). Só muda de geração se o token se
+**perdeu** (por exemplo, o processo caiu segurando o token).
+
+**"E se P0 cair e voltar? Ele não cria um segundo token?"**
+Não. Ao subir, P0 pergunta aos outros (`SONDA`) se já viram algum token. Se viram, ele não cria —
+dois tokens quebrariam a exclusão mútua. Testamos: sem essa sonda, o fiscal acusou várias violações.
+
+### Teste: derrubar e religar um processo (modo um terminal por processo)
+
+1. Com o anel girando, `x` em P2 → P1 mostra `P2 NAO respondeu ... pulando`.
+2. Suba P2 de novo com o mesmo comando → ele recebe `TOKEN (geracao 1, ...)`: mesmo token.
+3. `x` em P0 e suba P0 de novo → `Ja existe token no anel (geracao 1): NAO vou criar outro`.
+4. Se P0 caiu segurando o token: depois de ~17–21 s aparece `Gerando token novo, geracao 2`.
+5. No Recurso: `violacoes=0` o tempo todo.

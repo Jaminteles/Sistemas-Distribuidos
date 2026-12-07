@@ -16,6 +16,10 @@ import java.util.List;
  *     TOKEN <geracao> <volta>    entrega o token ao sucessor
  *     ACK                        sucessor confirma que recebeu o token
  *
+ *   P0 -> demais processos (quando P0 inicia ou reinicia)
+ *     SONDA                      "ja existe token no anel?"
+ *     GERACAO <g>                resposta: maior geracao de token que ja vi (0 = nenhum)
+ *
  *   Processo -> Recurso (dentro da regiao critica)
  *     ENTRAR <id>                processo comeca a usar o recurso
  *     ESCREVER <id> <texto>      processo escreve no arquivo compartilhado
@@ -44,6 +48,9 @@ public final class Protocolo {
     public static final String ESCREVER = "ESCREVER";
     public static final String SAIR = "SAIR";
     public static final String OK = "OK";
+    /** P0 ao (re)iniciar pergunta aos outros: "ja existe token no anel?" */
+    public static final String SONDA = "SONDA";
+    public static final String GERACAO = "GERACAO";
 
     /* ------------------------------------------------------------------ */
     /* Tempos (ms)                                                         */

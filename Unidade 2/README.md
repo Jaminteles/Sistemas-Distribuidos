@@ -43,6 +43,8 @@ Por que funciona:
 |---|---|---|
 | **Queda de um processo** | Exigir que quem recebe o token confirme (ACK). Se não confirmar, está morto: removê-lo e passar o token ao próximo. Por isso **todos precisam conhecer o anel inteiro**. | `passarToken()` envia `TOKEN` e espera `ACK` por até 2 s. Sem ACK, o log mostra `P2 NAO respondeu ... pulando` e o token vai para P3. Se o processo voltar, ele é reincluído naturalmente na volta seguinte. |
 | **Perda do token** | Difícil de detectar: o tempo entre duas passagens do token é **ilimitado**; ficar sem vê-lo não prova que ele sumiu (alguém pode estar usando a região crítica há tempo). | P0 é o **monitor**. Calculamos o **pior caso** de uma volta (todos usando a SC pelo tempo máximo + timeouts). Se P0 ficar mais que isso sem ver o token, gera um **token novo com geração maior**. Tokens de geração antiga que reapareçam são **descartados** — nunca há dois tokens válidos. |
+| **Processo volta depois de cair** | — | Ele é reincluído sozinho: na volta seguinte o antecessor tenta de novo o sucessor imediato e recebe ACK. O token continua **o mesmo** (mesma geração). |
+| **P0 cai e volta** (o criador do token) | — | Ao subir, P0 manda `SONDA` aos outros. Se alguém já viu um token (`GERACAO g > 0`), P0 **não cria outro** — senão o anel teria dois tokens. Se P0 caiu segurando o token, o token sumiu com ele e o monitor gera a geração seguinte. |
 
 > Observação para a banca: a regeneração só é segura porque **limitamos** o tempo máximo de uso da
 > região crítica (`SC_MAX`). Num sistema real, sem esse limite, a perda do token não pode ser
@@ -98,6 +100,8 @@ Por que funciona:
 |---|---|---|
 | Pi → sucessor | `TOKEN <geracao> <volta>` | Entrega do token |
 | sucessor → Pi | `ACK` | "Recebi" — sem isso Pi considera o sucessor morto |
+| P0 → outros | `SONDA` | P0 iniciando: "já existe token?" |
+| outros → P0 | `GERACAO <g>` | Maior geração de token já vista (0 = nenhuma) |
 | Pi → Recurso | `ENTRAR <id>` | Começou a usar o recurso |
 | Pi → Recurso | `ESCREVER <id> <texto>` | Escreve uma linha no arquivo compartilhado |
 | Pi → Recurso | `SAIR <id>` | Liberou o recurso |
